@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Controle de Módulos</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; margin: 0; background-color: #f4f6fb; color: #1f2937; }
+    header <header>
+  <img src="caveira 2t.png" alt="Logo da empresa" style="height:50px; vertical-align:middle;">
+  <h1 style="display:inline-block; margin-left:10px;">Controle de Módulos</h1>
+</header>
+    footer { background-color: #111827; color: #9ca3af; text-align: center; padding: 12px; position: fixed; bottom: 0; width: 100%; }
+    main { padding: 24px; max-width: 900px; margin: 0 auto 80px auto; }
+    .topbar { display: flex; gap: 10px; margin-bottom: 12px; }
+    .card { background: white; padding: 18px; border-radius: 10px; box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08); }
+    form { display: grid; gap: 10px; }
+    label { font-weight: 600; }
+    input, select { padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; }
+    input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    button { background-color: #2563eb; color: white; border: none; border-radius: 6px; padding: 10px 14px; cursor: pointer; transition: background-color 0.2s ease; }
+    button:hover { background-color: #1d4ed8; }
+    button.secondary { background-color: #e5e7eb; color: #111827; }
+    button.secondary:hover { background-color: #d1d5db; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    ul li { padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; background: white; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: white; margin-right: 8px; }
+    .badge.FE12 { background: #0ea5e9; }
+    .badge.FE14 { background: #f59e0b; }
+    .badge.FE15 { background: #10b981; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Controle de Módulos</h1>
+  </header>
+
+  <main>
+    <div class="topbar">
+      <button id="btnExportar">Exportar histórico</button>
+      <button id="btnLimpar" class="secondary">Limpar histórico</button>
+    </div>
+
+    <div class="card">
+      <form id="formTroca">
+        <label>Linha origem:</label>
+        <input type="text" id="linhaOrigem" placeholder="ex: FE14" required>
+
+        <label>Módulo origem:</label>
+        <input type="text" id="modOrigem" placeholder="ex: 15" required>
+
+        <label>Linha destino:</label>
+        <input type="text" id="linhaDestino" placeholder="ex: FE12" required>
+
+        <label>Módulo destino:</label>
+        <input type="text" id="modDestino" placeholder="ex: 2" required>
+
+        <label>Observação (opcional):</label>
+        <input type="text" id="obs" placeholder="ex: safety relay">
+
+        <button type="submit">Registrar troca</button>
+      </form>
+    </div>
+
+    <h2 style="margin:18px 0;">Histórico</h2>
+    <div class="card">
+      <ul id="historico"></ul>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2025 - Sistema interno de controle</p>
+  </footer>
+
+  <script>
+    const historico = document.getElementById('historico');
+    const form = document.getElementById('formTroca');
+    const btnExportar = document.getElementById('btnExportar');
+    const btnLimpar = document.getElementById('btnLimpar');
+
+    const STORAGE_KEY = 'historicoTrocas';
+    let registros = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    render();
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const dataHora = new Date().toLocaleString('pt-BR');
+      const registro = {
+        dataHora,
+        linhaOrigem: linhaOrigem.value.trim(),
+        modOrigem: modOrigem.value.trim(),
+        linhaDestino: linhaDestino.value.trim(),
+        modDestino: modDestino.value.trim(),
+        obs: (obs.value || '').trim()
+      };
+
+      registros.push(registro);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+      render();
+      form.reset();
+      linhaOrigem.focus();
+    });
+
+    btnExportar.addEventListener('click', function() {
+      const linhas = registros.map(r =>
+        `[${r.dataHora}] Origem: ${r.linhaOrigem} (Módulo ${r.modOrigem}) -> Destino: ${r.linhaDestino} (Módulo ${r.modDestino})` +
+        (r.obs ? ` | Obs: ${r.obs}` : '')
+      ).join('\n');
+
+      const blob = new Blob([linhas], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'historico_trocas.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnLimpar.addEventListener('click', function() {
+      if (confirm('Tem certeza que deseja limpar todo o histórico?')) {
+        registros = [];
+        localStorage.removeItem(STORAGE_KEY);
+        render();
+      }
+    });
+
+    function render() {
+      historico.innerHTML = '';
+      if (registros.length === 0) {
+        const vazio = document.createElement('li');
+        vazio.textContent = 'Nenhum registro ainda.';
+        historico.appendChild(vazio);
+        return;
+      }
+      registros.forEach(r => {
+        const li = document.createElement('li');
+        const origemBadgeClass = `badge ${r.linhaOrigem}`;
+        const destinoBadgeClass = `badge ${r.linhaDestino}`;
+        li.innerHTML =
+          `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="${origemBadgeClass}">${r.linhaOrigem}</span>
+            <strong>Módulo ${r.modOrigem}</strong>
+            <span>→</span>
+            <span class="${destinoBadgeClass}">${r.linhaDestino}</span>
+            <strong>Módulo ${r.modDestino}</strong>
+          </div>
+          <div style="font-size:12px; color:#6b7280; margin-top:4px;">
+            [${r.dataHora}]${r.obs ? ' • Obs: ' + r.obs : ''}
+          </div>`;
+        historico.appendChild(li);
+      });
+    }
+  </script>
+</body>
+</html>
